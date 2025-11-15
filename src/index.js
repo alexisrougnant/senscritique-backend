@@ -2,6 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const { getOpenAIService } = require("./services/openaiService");
+const { getRatingsService } = require("./services/ratingsService");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -14,6 +15,15 @@ try {
 } catch (error) {
   console.error("❌ Failed to initialize OpenAI service:", error.message);
   console.error("   Please set OPENAI_API_KEY in your .env file");
+}
+
+// Initialize Ratings service
+let ratingsService;
+try {
+  ratingsService = getRatingsService();
+  console.log("✅ Ratings service initialized successfully");
+} catch (error) {
+  console.error("❌ Failed to initialize Ratings service:", error.message);
 }
 
 // Middleware
@@ -61,6 +71,20 @@ app.post("/api/movies/search", async (req, res) => {
       `✅ Movie identified: ${movieData.englishName} (${movieData.year})`
     );
 
+    // Fetch ratings from multiple sources
+    let ratings = null;
+    if (ratingsService) {
+      try {
+        ratings = await ratingsService.getAllRatings(movieData);
+        console.log("ratings");
+        console.log(ratings);
+        console.log(`✅ Ratings fetched successfully`);
+      } catch (ratingsError) {
+        console.warn(`⚠️  Could not fetch ratings:`, ratingsError.message);
+        // Continue without ratings - don't fail the entire request
+      }
+    }
+
     res.json({
       query: query,
       success: true,
@@ -71,6 +95,7 @@ app.post("/api/movies/search", async (req, res) => {
         confidence: movieData.confidence,
         notes: movieData.notes,
       },
+      ratings: ratings,
     });
   } catch (error) {
     console.error("❌ Error identifying movie:", error.message);

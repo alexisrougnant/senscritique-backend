@@ -1,8 +1,20 @@
+require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
+const { getOpenAIService } = require("./services/openaiService");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Initialize OpenAI service
+let openAIService;
+try {
+  openAIService = getOpenAIService();
+  console.log("✅ OpenAI service initialized successfully");
+} catch (error) {
+  console.error("❌ Failed to initialize OpenAI service:", error.message);
+  console.error("   Please set OPENAI_API_KEY in your .env file");
+}
 
 // Middleware
 app.use(cors());
@@ -19,7 +31,7 @@ app.get("/", (req, res) => {
 });
 
 // Movie search endpoint - POST (accepts long text in body)
-app.post("/api/movies/search", (req, res) => {
+app.post("/api/movies/search", async (req, res) => {
   const query = req.body.text;
 
   if (!query) {
@@ -30,10 +42,53 @@ app.post("/api/movies/search", (req, res) => {
     });
   }
 
-  res.json({
-    query: query,
-    results: "to implement",
-  });
+  // Check if OpenAI service is available
+  if (!openAIService) {
+    return res.status(503).json({
+      error: "Service unavailable",
+      message:
+        "OpenAI service is not configured. Please set OPENAI_API_KEY in your .env file.",
+    });
+  }
+
+  try {
+    console.log(`🔍 Identifying movie from query: "${query}"`);
+
+    // Use OpenAI to identify the movie
+    const movieData = await openAIService.identifyMovie(query);
+
+    console.log(
+      `✅ Movie identified: ${movieData.englishName} (${movieData.year})`
+    );
+
+    res.json({
+      query: query,
+      success: true,
+      movie: {
+        englishName: movieData.englishName,
+        frenchName: movieData.frenchName,
+        year: movieData.year,
+        confidence: movieData.confidence,
+        notes: movieData.notes,
+      },
+    });
+  } catch (error) {
+    console.error("❌ Error identifying movie:", error.message);
+
+    // Determine appropriate status code
+    let statusCode = 500;
+    if (error.message.includes("API key")) {
+      statusCode = 503;
+    } else if (error.message.includes("rate limit")) {
+      statusCode = 429;
+    }
+
+    res.status(statusCode).json({
+      error: "Movie identification failed",
+      message: error.message,
+      query: query,
+    });
+  }
 });
 
 // Start server

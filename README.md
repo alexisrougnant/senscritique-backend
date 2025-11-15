@@ -11,6 +11,7 @@ A straightforward Node.js API for movie lookup.
 ## Installation
 
 1. Install dependencies:
+
 ```bash
 npm install
 ```
@@ -18,11 +19,13 @@ npm install
 ## Usage
 
 ### Development Mode
+
 ```bash
 npm run dev
 ```
 
 ### Production Mode
+
 ```bash
 npm start
 ```
@@ -32,25 +35,55 @@ The server will start on `http://localhost:3000` by default.
 ## API Endpoints
 
 ### Root Endpoint
+
 ```
 GET /
 ```
+
 Returns API information and available endpoints.
 
 ### Search for Movies
+
+#### Option 1: GET Request (Query Parameter)
+
 ```
 GET /api/movies/search?q=<search_query>
 ```
 
 **Query Parameters:**
+
 - `q` (required): The movie title to search for
 
 **Example Request:**
+
 ```bash
 curl "http://localhost:3000/api/movies/search?q=dark"
 ```
 
-**Example Response:**
+#### Option 2: POST Request (Body - for long text)
+
+```
+POST /api/movies/search
+```
+
+**Request Body:**
+
+```json
+{
+  "text": "your search query here"
+}
+```
+
+**Example Request:**
+
+```bash
+curl -X POST "http://localhost:3000/api/movies/search" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "dark"}'
+```
+
+**Example Response (both methods):**
+
 ```json
 {
   "query": "dark",
@@ -91,4 +124,3 @@ senscritique-backend/
 ## License
 
 ISC
-

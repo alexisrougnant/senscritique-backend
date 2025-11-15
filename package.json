@@ -1,0 +1,21 @@
+{
+  "name": "senscritique-backend",
+  "version": "1.0.0",
+  "description": "A simple Node.js API for movie lookup",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js"
+  },
+  "keywords": ["api", "movies", "senscritique"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}
+
